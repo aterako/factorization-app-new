@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Prime Factorization Game</title>
+<style>
+  body { font-family: sans-serif; text-align: center; padding: 2rem; }
+  button { margin: 0.3rem; padding: 0.5rem 1rem; font-size: 1rem; }
+  .target { font-size: 4rem; margin: 2rem 0; font-weight: bold; }
+  .factors button { font-size: 1.5rem; padding: 0.5rem 1rem; }
+  .inputFactors { font-size: 1.5rem; margin: 1rem 0; }
+  .correct { font-weight: bold; font-size: 1.5rem; color: green; margin: 1rem 0; }
+</style>
+</head>
+<body>
+
+<h1>Prime Factorization Game</h1>
+
+<div>
+  モード:
+  <select id="modeSelect">
+    <option value="normal">Normal</option>
+    <option value="hard">Hard</option>
+    <option value="expert">Expert</option>
+  </select>
+  <button id="startBtn">Start</button>
+</div>
+
+<div id="timeScore" style="margin: 1rem;"></div>
+
+<div class="target" id="targetNum"></div>
+
+<div class="factors" id="factorButtons"></div>
+
+<div class="inputFactors" id="inputFactors">(Selected factors will appear here)</div>
+
+<div>
+  <button id="checkBtn">=</button>
+  <button id="undoBtn">Undo</button>
+</div>
+
+<div class="correct" id="correctMsg"></div>
+
+<script>
+const MODES = {
+  normal: { factors: [2, 3, 5, 7], digits: [2, 3, 4] },
+  hard: { factors: [2, 3, 5, 7, 11, 13], digits: [3] },
+  expert: { factors: [2, 3, 5, 7, 11, 13, 17], digits: [4] }
+};
+
+const TIME_LIMITS = { normal: 90, hard: 90, expert: 90 };
+
+let mode = 'normal';
+let target = null;
+let inputFactors = [];
+let score = 0;
+let timeLeft = 0;
+let timer = null;
+
+const modeSelect = document.getElementById('modeSelect');
+const startBtn = document.getElementById('startBtn');
+const targetNum = document.getElementById('targetNum');
+const factorButtons = document.getElementById('factorButtons');
+const inputFactorsDiv = document.getElementById('inputFactors');
+const checkBtn = document.getElementById('checkBtn');
+const undoBtn = document.getElementById('undoBtn');
+const correctMsg = document.getElementById('correctMsg');
+const timeScoreDiv = document.getElementById('timeScore');
+
+modeSelect.addEventListener('change', () => {
+  mode = modeSelect.value;
+});
+
+startBtn.addEventListener('click', () => {
+  score = 0;
+  timeLeft = TIME_LIMITS[mode];
+  updateTimeScore();
+  generateNumber();
+  setupFactorButtons();
+  if (timer) clearInterval(timer);
+  timer = setInterval(() => {
+    timeLeft--;
+    updateTimeScore();
+    if (timeLeft <= 0) {
+      clearInterval(timer);
+      alert(`Time up! Score: ${score}`);
+    }
+  }, 1000);
+});
+
+function updateTimeScore() {
+  timeScoreDiv.innerHTML = `Time: ${timeLeft}s | Score: ${score} | Level: ${mode}`;
+}
+
+function generateNumber() {
+  const m = MODES[mode];
+  let d;
+  if (m.digits.length === 1) d = m.digits[0];
+  else {
+    const r = Math.random();
+    d = r < 0.7 ? 2 : (r < 0.95 ? 3 : 4);
+  }
+  target = 1;
+  for (let i = 0; i < d; i++) {
+    const f = m.factors[Math.floor(Math.random() * m.factors.length)];
+    target *= f;
+  }
+  targetNum.textContent = target;
+  inputFactors = [];
+  updateInputFactors();
+  correctMsg.textContent = '';
+}
+
+function setupFactorButtons() {
+  factorButtons.innerHTML = '';
+  MODES[mode].factors.forEach(f => {
+    const btn = document.createElement('button');
+    btn.textContent = f;
+    btn.addEventListener('click', () => {
+      inputFactors.push(f);
+      updateInputFactors();
+    });
+    factorButtons.appendChild(btn);
+  });
+}
+
+function updateInputFactors() {
+  if (inputFactors.length === 0) {
+    inputFactorsDiv.textContent = '(Selected factors will appear here)';
+  } else {
+    inputFactorsDiv.textContent = inputFactors.join(' × ');
+  }
+}
+
+checkBtn.addEventListener('click', () => {
+  const product = inputFactors.reduce((a, b) => a * b, 1);
+  if (product === target) {
+    score++;
+    correctMsg.textContent = 'Correct!';
+    generateNumber();
+  } else {
+    correctMsg.textContent = 'Wrong!';
+    inputFactors = [];
+    updateInputFactors();
+  }
+  updateTimeScore();
+});
+
+undoBtn.addEventListener('click', () => {
+  inputFactors.pop();
+  updateInputFactors();
+});
+
+</script>
+
+</body>
+</html>
